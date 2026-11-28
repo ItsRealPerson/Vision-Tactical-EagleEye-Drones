@@ -31,7 +31,7 @@
 - **Vinculación Persistente por UUID al Recargar Mundo y Eliminación de `MobEffects.GLOWING` (#203):**
   - Reemplazado `LinkedDroneId` (ID numérico volátil) por `LinkedDroneUUID` persistente en `LatticeControllerItem`, `TacticalDroneEntity`, `EagleEyeModuleItem`, `LatticeTrackManager`, `DroneFpvClientController` y `EagleEyeHudOverlay` para que el enlace dron↔control↔gafas sobreviva cerrar y reabrir el mundo.
   - Eliminado `MobEffects.GLOWING` del Pulso Recon (`G`) y EMP en `TacticalDroneEntity#triggerPayload`, evitando siluetas blancas vanilla sin distorsión de barril sobre la viñeta NVG y el desfase visual respecto a los corchetes AR.
-- **Balanceo Táctico de Explosión HE (`TacticalDroneEntity#triggerPayload` #206 / #208):** Onda expansiva táctica anti-equipamiento (`4.5m` radio, `9.5` HP máx. en el epicentro → `~4.75` corazones sin armadura / `~1` corazón con Full Netherite Prot IV) con desgaste directo de durabilidad de hasta `45` pts por pieza de armadura (`HEAD`/`CHEST`/`LEGS`/`FEET`) y gafas equipadas en Curios/Accessories vía `hurtAndBreak` (respeta Irrompibilidad).
+- **Balanceo Táctico de Explosión HE (`TacticalDroneEntity#triggerPayload` #206 / #209):** Onda expansiva táctica anti-equipamiento (`4.5m` radio, mantiene `13.5` HP máx. en el epicentro → `~6.75` corazones sin armadura / `~1.5–2` corazones con Full Netherite Prot IV) con desgaste directo adicional de durabilidad de hasta `45` pts por pieza de armadura (`HEAD`/`CHEST`/`LEGS`/`FEET`) y gafas equipadas en Curios/Accessories vía `hurtAndBreak` (respeta Irrompibilidad).
 
 ## [1.0.0] - 2026-11-26
 ### Added

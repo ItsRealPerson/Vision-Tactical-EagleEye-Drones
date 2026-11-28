@@ -488,10 +488,10 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
                 ModNetworking.sendFpvLinkPacket(sp, this.getId(), false, 0.0f);
             }
             // Calibrated anti-gear tactical HE blast:
-            // Lower HP lethality (9.5 HP max at feet: ~4.75 hearts unarmored, ~1 heart Prot IV Netherite)
+            // Keeps 13.5 HP max at feet (~6.75 hearts unarmored, ~1.5-2 hearts Prot IV Netherite)
             // paired with heavy armor & goggles durability shred (up to 45 durability points per piece).
             final double blastRadius = 4.5;
-            final float maxDamage = 9.5f;
+            final float maxDamage = 13.5f;
             final float maxGearShred = 45.0f;
             Vec3 center = this.position().add(0.0, 0.25, 0.0);
             serverLevel.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0.0, 0.0, 0.0, 0.0);
