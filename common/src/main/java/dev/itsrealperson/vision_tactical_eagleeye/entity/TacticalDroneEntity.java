@@ -487,9 +487,12 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
                 setFpvLinked(false);
                 ModNetworking.sendFpvLinkPacket(sp, this.getId(), false, 0.0f);
             }
-            // Calibrated tactical HE blast (4.5m radius, max 13.5 HP at feet: ~6.75 hearts unarmored, ~1.5-2 hearts Full Netherite Prot IV)
+            // Calibrated anti-gear tactical HE blast:
+            // Lower HP lethality (9.5 HP max at feet: ~4.75 hearts unarmored, ~1 heart Prot IV Netherite)
+            // paired with heavy armor & goggles durability shred (up to 45 durability points per piece).
             final double blastRadius = 4.5;
-            final float maxDamage = 13.5f;
+            final float maxDamage = 9.5f;
+            final float maxGearShred = 45.0f;
             Vec3 center = this.position().add(0.0, 0.25, 0.0);
             serverLevel.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0.0, 0.0, 0.0, 0.0);
             serverLevel.sendParticles(ParticleTypes.FLAME, center.x, center.y, center.z, 18, 0.6, 0.4, 0.6, 0.08);
@@ -499,6 +502,12 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
             List<LivingEntity> victims = serverLevel.getEntitiesOfClass(LivingEntity.class, blastBox,
                     e -> e.isAlive() && e != this);
             DamageSource blastSource = this.damageSources().explosion(this, operator != null ? operator : getOwnerPlayer());
+            net.minecraft.world.entity.EquipmentSlot[] armorSlots = {
+                    net.minecraft.world.entity.EquipmentSlot.HEAD,
+                    net.minecraft.world.entity.EquipmentSlot.CHEST,
+                    net.minecraft.world.entity.EquipmentSlot.LEGS,
+                    net.minecraft.world.entity.EquipmentSlot.FEET
+            };
             for (LivingEntity victim : victims) {
                 double dist = victim.position().distanceTo(center);
                 if (dist >= blastRadius) {
@@ -509,15 +518,39 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
                     continue;
                 }
                 float falloff = (float) Math.pow(1.0 - (dist / blastRadius), 1.35);
-                float dmg = maxDamage * falloff * exposure;
+                float impact = falloff * exposure;
+                float dmg = maxDamage * impact;
                 if (dmg >= 0.5f) {
                     victim.hurt(blastSource, dmg);
                 }
+
+                // Direct anti-armor / anti-gear durability shred (respects Unbreaking & Unbreakable via hurtAndBreak)
+                int shred = Math.round(maxGearShred * impact);
+                boolean isCreative = victim instanceof Player p && p.getAbilities().instabuild;
+                if (shred > 0 && !isCreative) {
+                    ItemStack headStack = victim.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
+                    for (net.minecraft.world.entity.EquipmentSlot slot : armorSlots) {
+                        ItemStack piece = victim.getItemBySlot(slot);
+                        if (!piece.isEmpty() && piece.isDamageableItem()) {
+                            piece.hurtAndBreak(shred, victim, e -> e.broadcastBreakEvent(slot));
+                        }
+                    }
+                    if (victim instanceof Player player) {
+                        try {
+                            ItemStack goggles = dev.itsrealperson.vision_goggles.api.VisionGogglesAPI.getEquippedGoggles(player);
+                            if (!goggles.isEmpty() && goggles != headStack && goggles.isDamageableItem()) {
+                                goggles.hurtAndBreak(shred, player, e -> e.broadcastBreakEvent(net.minecraft.world.entity.EquipmentSlot.HEAD));
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                }
+
                 Vec3 push = victim.position().subtract(center);
                 double len = push.length();
                 if (len > 1.0e-4) {
-                    double kb = 0.65 * falloff * exposure;
-                    victim.push((push.x / len) * kb, 0.28 * falloff * exposure, (push.z / len) * kb);
+                    double kb = 0.65 * impact;
+                    victim.push((push.x / len) * kb, 0.28 * impact, (push.z / len) * kb);
                     victim.hurtMarked = true;
                 }
             }
