@@ -487,7 +487,40 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
                 setFpvLinked(false);
                 ModNetworking.sendFpvLinkPacket(sp, this.getId(), false, 0.0f);
             }
-            serverLevel.explode(this, getX(), getY(), getZ(), 2.8f, Level.ExplosionInteraction.NONE);
+            // Calibrated tactical HE blast (4.5m radius, max 13.5 HP at feet: ~6.75 hearts unarmored, ~1.5-2 hearts Full Netherite Prot IV)
+            final double blastRadius = 4.5;
+            final float maxDamage = 13.5f;
+            Vec3 center = this.position().add(0.0, 0.25, 0.0);
+            serverLevel.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0.0, 0.0, 0.0, 0.0);
+            serverLevel.sendParticles(ParticleTypes.FLAME, center.x, center.y, center.z, 18, 0.6, 0.4, 0.6, 0.08);
+            serverLevel.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 2.2f, 1.05f);
+
+            AABB blastBox = this.getBoundingBox().inflate(blastRadius);
+            List<LivingEntity> victims = serverLevel.getEntitiesOfClass(LivingEntity.class, blastBox,
+                    e -> e.isAlive() && e != this);
+            DamageSource blastSource = this.damageSources().explosion(this, operator != null ? operator : getOwnerPlayer());
+            for (LivingEntity victim : victims) {
+                double dist = victim.position().distanceTo(center);
+                if (dist >= blastRadius) {
+                    continue;
+                }
+                float exposure = net.minecraft.world.level.Explosion.getSeenPercent(center, victim);
+                if (exposure <= 0.0f) {
+                    continue;
+                }
+                float falloff = (float) Math.pow(1.0 - (dist / blastRadius), 1.35);
+                float dmg = maxDamage * falloff * exposure;
+                if (dmg >= 0.5f) {
+                    victim.hurt(blastSource, dmg);
+                }
+                Vec3 push = victim.position().subtract(center);
+                double len = push.length();
+                if (len > 1.0e-4) {
+                    double kb = 0.65 * falloff * exposure;
+                    victim.push((push.x / len) * kb, 0.28 * falloff * exposure, (push.z / len) * kb);
+                    victim.hurtMarked = true;
+                }
+            }
             this.discard();
         }
     }
