@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=true": {
+      "model": "vision_tactical_eagleeye:block/rf_jammer_on"
+    },
+    "active=false": {
+      "model": "vision_tactical_eagleeye:block/rf_jammer_off"
+    }
+  }
+}

@@ -239,6 +239,10 @@ public final class EagleEyeHudOverlay {
         String payloadName = switch (drone.getPayloadType()) {
             case TacticalDroneEntity.PAYLOAD_EMP -> "EMP CHARGE";
             case TacticalDroneEntity.PAYLOAD_HE -> "HE WARHEAD";
+            case TacticalDroneEntity.PAYLOAD_DROP -> {
+                ItemStack loaded = drone.getLoadedDropItem();
+                yield loaded.isEmpty() ? "DROP BAY [EMPTY]" : ("DROP [" + loaded.getHoverName().getString().toUpperCase() + "]");
+            }
             default -> "RECON PULSE";
         };
         String bottomBar = String.format("PAYLOAD: %s [G TO TRIGGER]  |  [H] HOVER  |  [V] EXIT FPV", payloadName);

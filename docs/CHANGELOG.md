@@ -32,6 +32,9 @@
   - Reemplazado `LinkedDroneId` (ID numérico volátil) por `LinkedDroneUUID` persistente en `LatticeControllerItem`, `TacticalDroneEntity`, `EagleEyeModuleItem`, `LatticeTrackManager`, `DroneFpvClientController` y `EagleEyeHudOverlay` para que el enlace dron↔control↔gafas sobreviva cerrar y reabrir el mundo.
   - Eliminado `MobEffects.GLOWING` del Pulso Recon (`G`) y EMP en `TacticalDroneEntity#triggerPayload`, evitando siluetas blancas vanilla sin distorsión de barril sobre la viñeta NVG y el desfase visual respecto a los corchetes AR.
 - **Balanceo Táctico de Explosión HE (`TacticalDroneEntity#triggerPayload` #206 / #209):** Onda expansiva táctica anti-equipamiento (`4.5m` radio, mantiene `13.5` HP máx. en el epicentro → `~6.75` corazones sin armadura / `~1.5–2` corazones con Full Netherite Prot IV) con desgaste directo adicional de durabilidad de hasta `45` pts por pieza de armadura (`HEAD`/`CHEST`/`LEGS`/`FEET`) y gafas equipadas en Curios/Accessories vía `hurtAndBreak` (respeta Irrompibilidad).
+- **Inhibidor RF (`rf_jammer_block`) y Carga Soltadora (`drop_payload`) (#217):**
+  - Añadido bloque táctico `rf_jammer_block` (`RfJammerBlock`, `RfJammerBlockEntity`, encendido por defecto, alternable con Clic Derecho o redstone): genera interferencia RF progresiva en `uav_eo.fsh` dentro de `48m` y corta a la fuerza el enlace FPV dentro de `< 16m` (`SIGNAL LOST — RF JAMMING`) bloqueando reconexión.
+  - Añadido módulo reutilizable `drop_payload` (`DropPayloadItem`, `PAYLOAD_DROP`): almacena 1 lanzable (`ir_flashbang`, `ir_smoke_grenade`, pociones arrojadizas/persistentes, bola de nieve, huevo, perla de ender) y lo suelta en vertical al pulsar `G` en FPV sin destruir el dron.
 
 ## [1.0.0] - 2026-11-26
 ### Added

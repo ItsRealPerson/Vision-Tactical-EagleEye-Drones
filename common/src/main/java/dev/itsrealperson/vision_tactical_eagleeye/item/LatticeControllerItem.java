@@ -176,6 +176,13 @@ public class LatticeControllerItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
 
+        if (dev.itsrealperson.vision_tactical_eagleeye.block.RfJammerBlock.getNearestActiveJammerDist(level, target.position())
+                < dev.itsrealperson.vision_tactical_eagleeye.block.RfJammerBlock.SEVER_RADIUS) {
+            serverPlayer.displayClientMessage(Component.translatable("message.vision_tactical_eagleeye.signal_jammed")
+                    .withStyle(ChatFormatting.RED), true);
+            return InteractionResultHolder.fail(stack);
+        }
+
         setLinkedDrone(stack, target);
         target.setFpvLinked(true);
         ModNetworking.sendFpvLinkPacket(serverPlayer, target.getId(), true, 0.0f);

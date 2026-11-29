@@ -44,5 +44,18 @@
   "item.vision_tactical_eagleeye.lattice_fpv_controller.unlinked": "[SIN VINCULAR]",
   "message.vision_tactical_eagleeye.drone_linked": "[LATTICE] Dron #%s vinculado.",
   "message.vision_tactical_eagleeye.battery_recharged": "[LATTICE] Batería del dron recargada al 100%.",
-  "message.vision_tactical_eagleeye.no_drone_linked": "[LATTICE] Ningún dron vinculado. Haz Clic Derecho sobre tu dron con el controlador."
+  "message.vision_tactical_eagleeye.no_drone_linked": "[LATTICE] Ningún dron vinculado. Haz Clic Derecho sobre tu dron con el controlador.",
+  "block.vision_tactical_eagleeye.rf_jammer_block": "Inhibidor RF Táctico",
+  "item.vision_tactical_eagleeye.rf_jammer_block": "Inhibidor RF Táctico",
+  "item.vision_tactical_eagleeye.drop_payload": "Carga de Dron: Soltadora",
+  "item.vision_tactical_eagleeye.drop_payload.desc": "Bahía reutilizable para 1 objeto lanzable.",
+  "item.vision_tactical_eagleeye.drop_payload.desc2": "Pulsa [G] en FPV para soltarlo sin destruir el dron.",
+  "item.vision_tactical_eagleeye.drop_payload.loaded": "Cargado: %s",
+  "item.vision_tactical_eagleeye.drop_payload.empty": "Vacía — Clic derecho con un lanzable para cargar",
+  "message.vision_tactical_eagleeye.signal_jammed": "SIGNAL LOST — RF JAMMING",
+  "message.vision_tactical_eagleeye.jammer_on": "[INHIBIDOR RF] Activo (48m estática / 16m corte total).",
+  "message.vision_tactical_eagleeye.jammer_off": "[INHIBIDOR RF] En espera (APAGADO).",
+  "message.vision_tactical_eagleeye.drop_bay_empty": "[LATTICE] Bahía vacía — clic derecho al dron con un lanzable.",
+  "message.vision_tactical_eagleeye.drop_loaded": "[LATTICE] Bahía cargada: %s",
+  "message.vision_tactical_eagleeye.drop_released": "[LATTICE] Carga soltada: %s"
 }

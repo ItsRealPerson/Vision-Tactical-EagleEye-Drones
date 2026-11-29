@@ -1,5 +1,7 @@
 package dev.itsrealperson.vision_tactical_eagleeye.entity;
 
+import dev.itsrealperson.vision_tactical_eagleeye.block.RfJammerBlock;
+import dev.itsrealperson.vision_tactical_eagleeye.item.DropPayloadItem;
 import dev.itsrealperson.vision_tactical_eagleeye.item.DronePayloadItem;
 import dev.itsrealperson.vision_tactical_eagleeye.item.LatticeControllerItem;
 import dev.itsrealperson.vision_tactical_eagleeye.item.TacticalDroneItem;
@@ -67,6 +69,7 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
     public static final int PAYLOAD_RECON = 0;
     public static final int PAYLOAD_EMP = 1;
     public static final int PAYLOAD_HE = 2;
+    public static final int PAYLOAD_DROP = 3;
 
     private static final EntityDataAccessor<Optional<UUID>> OWNER_UUID =
             SynchedEntityData.defineId(TacticalDroneEntity.class, EntityDataSerializers.OPTIONAL_UUID);
@@ -76,6 +79,8 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
             SynchedEntityData.defineId(TacticalDroneEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> PAYLOAD_TYPE =
             SynchedEntityData.defineId(TacticalDroneEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<ItemStack> LOADED_DROP_ITEM =
+            SynchedEntityData.defineId(TacticalDroneEntity.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<Float> SIGNAL_QUALITY =
             SynchedEntityData.defineId(TacticalDroneEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> FPV_LINKED =
@@ -122,6 +127,7 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
         this.entityData.define(BATTERY, MAX_BATTERY);
         this.entityData.define(AUTO_HOVER, true);
         this.entityData.define(PAYLOAD_TYPE, PAYLOAD_RECON);
+        this.entityData.define(LOADED_DROP_ITEM, ItemStack.EMPTY);
         this.entityData.define(SIGNAL_QUALITY, 1.0f);
         this.entityData.define(FPV_LINKED, false);
     }
@@ -177,7 +183,15 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
     }
 
     public void setPayloadType(int payloadType) {
-        this.entityData.set(PAYLOAD_TYPE, Mth.clamp(payloadType, PAYLOAD_RECON, PAYLOAD_HE));
+        this.entityData.set(PAYLOAD_TYPE, Mth.clamp(payloadType, PAYLOAD_RECON, PAYLOAD_DROP));
+    }
+
+    public ItemStack getLoadedDropItem() {
+        return this.entityData.get(LOADED_DROP_ITEM);
+    }
+
+    public void setLoadedDropItem(ItemStack stack) {
+        this.entityData.set(LOADED_DROP_ITEM, stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1));
     }
 
     public float getSignalQuality() {
@@ -379,6 +393,18 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
             return;
         }
 
+        double jamDist = RfJammerBlock.getNearestActiveJammerDist(this.level(), this.position());
+        if (jamDist < RfJammerBlock.SEVER_RADIUS) {
+            setSignalQuality(0.0f);
+            if (isFpvLinked() && owner instanceof ServerPlayer sp) {
+                setFpvLinked(false);
+                ModNetworking.sendFpvLinkPacket(sp, this.getId(), false, 0.0f);
+                sp.displayClientMessage(Component.translatable("message.vision_tactical_eagleeye.signal_jammed")
+                        .withStyle(ChatFormatting.RED), true);
+            }
+            return;
+        }
+
         float baseSignal = (float) (1.0 - Math.pow(dist / MAX_RANGE, 1.35));
         HitResult clip = this.level().clip(new ClipContext(
                 owner.getEyePosition(),
@@ -389,6 +415,11 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
         ));
         if (clip.getType() == HitResult.Type.BLOCK) {
             baseSignal *= 0.62f;
+        }
+        if (jamDist <= RfJammerBlock.INTERFERENCE_RADIUS) {
+            float jamRatio = (float) Mth.clamp((jamDist - RfJammerBlock.SEVER_RADIUS)
+                    / (RfJammerBlock.INTERFERENCE_RADIUS - RfJammerBlock.SEVER_RADIUS), 0.0, 1.0);
+            baseSignal = Math.min(baseSignal, 0.08f + 0.68f * jamRatio);
         }
         setSignalQuality(Mth.clamp(baseSignal, 0.02f, 1.0f));
     }
@@ -555,6 +586,90 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
                 }
             }
             this.discard();
+        } else if (payload == PAYLOAD_DROP) {
+            ItemStack loaded = getLoadedDropItem();
+            if (loaded.isEmpty()) {
+                if (operator != null) {
+                    operator.displayClientMessage(Component.translatable("message.vision_tactical_eagleeye.drop_bay_empty")
+                            .withStyle(ChatFormatting.YELLOW), true);
+                }
+                return;
+            }
+            spawnDroppedThrowable(serverLevel, operator != null ? operator : getOwnerPlayer(), loaded);
+            setLoadedDropItem(ItemStack.EMPTY);
+            setBattery(getBattery() - 15.0f);
+            serverLevel.playSound(null, getX(), getY(), getZ(), SoundEvents.DISPENSER_DISPENSE, SoundSource.NEUTRAL, 1.0f, 1.15f);
+            if (operator != null) {
+                operator.displayClientMessage(Component.translatable("message.vision_tactical_eagleeye.drop_released", loaded.getHoverName())
+                        .withStyle(ChatFormatting.AQUA), true);
+            }
+        }
+    }
+
+    private void spawnDroppedThrowable(ServerLevel serverLevel, @Nullable Player owner, ItemStack stack) {
+        double sx = getX();
+        double sy = getY() - 0.30;
+        double sz = getZ();
+        net.minecraft.world.item.Item item = stack.getItem();
+        net.minecraft.world.entity.projectile.Projectile proj = null;
+
+        if (item instanceof net.minecraft.world.item.ThrowablePotionItem) {
+            net.minecraft.world.entity.projectile.ThrownPotion potion = new net.minecraft.world.entity.projectile.ThrownPotion(serverLevel, sx, sy, sz);
+            potion.setItem(stack.copyWithCount(1));
+            proj = potion;
+        } else if (item instanceof net.minecraft.world.item.SnowballItem) {
+            net.minecraft.world.entity.projectile.Snowball sb = new net.minecraft.world.entity.projectile.Snowball(serverLevel, sx, sy, sz);
+            sb.setItem(stack.copyWithCount(1));
+            proj = sb;
+        } else if (item instanceof net.minecraft.world.item.EggItem) {
+            net.minecraft.world.entity.projectile.ThrownEgg egg = new net.minecraft.world.entity.projectile.ThrownEgg(serverLevel, sx, sy, sz);
+            egg.setItem(stack.copyWithCount(1));
+            proj = egg;
+        } else if (item instanceof net.minecraft.world.item.EnderpearlItem && owner != null) {
+            net.minecraft.world.entity.projectile.ThrownEnderpearl pearl = new net.minecraft.world.entity.projectile.ThrownEnderpearl(serverLevel, owner);
+            pearl.setPos(sx, sy, sz);
+            pearl.setItem(stack.copyWithCount(1));
+            proj = pearl;
+        } else if (item instanceof net.minecraft.world.item.ExperienceBottleItem) {
+            net.minecraft.world.entity.projectile.ThrownExperienceBottle xp = new net.minecraft.world.entity.projectile.ThrownExperienceBottle(serverLevel, sx, sy, sz);
+            xp.setItem(stack.copyWithCount(1));
+            proj = xp;
+        } else {
+            // Modded throwables (e.g. vision_tactical:ir_flashbang, vision_tactical:ir_smoke_grenade)
+            net.minecraft.resources.ResourceLocation itemKey = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
+            if (itemKey != null) {
+                net.minecraft.resources.ResourceLocation[] candidates = {
+                        itemKey,
+                        new net.minecraft.resources.ResourceLocation(itemKey.getNamespace(), itemKey.getPath() + "_projectile"),
+                        new net.minecraft.resources.ResourceLocation(itemKey.getNamespace(), itemKey.getPath() + "_entity")
+                };
+                for (net.minecraft.resources.ResourceLocation cand : candidates) {
+                    if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.containsKey(cand)) {
+                        net.minecraft.world.entity.Entity created = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(cand).create(serverLevel);
+                        if (created instanceof net.minecraft.world.entity.projectile.Projectile p) {
+                            p.setPos(sx, sy, sz);
+                            if (p instanceof net.minecraft.world.entity.projectile.ThrowableItemProjectile tip) {
+                                tip.setItem(stack.copyWithCount(1));
+                            }
+                            proj = p;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (proj != null) {
+            if (owner != null && proj.getOwner() == null) {
+                proj.setOwner(owner);
+            }
+            proj.setDeltaMovement(0.0, -0.45, 0.0);
+            serverLevel.addFreshEntity(proj);
+        } else {
+            net.minecraft.world.entity.item.ItemEntity drop = new net.minecraft.world.entity.item.ItemEntity(
+                    serverLevel, sx, sy, sz, stack.copyWithCount(1));
+            drop.setDeltaMovement(0.0, -0.35, 0.0);
+            serverLevel.addFreshEntity(drop);
         }
     }
 
@@ -575,6 +690,7 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
                 ItemStack packed = new ItemStack(ModItems.TACTICAL_DRONE.get());
                 TacticalDroneItem.setBattery(packed, getBattery());
                 TacticalDroneItem.setPayloadType(packed, getPayloadType());
+                TacticalDroneItem.setLoadedDropItem(packed, getLoadedDropItem());
                 if (!player.addItem(packed)) {
                     player.drop(packed, false);
                 }
@@ -617,17 +733,34 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
             if (getPayloadType() == PAYLOAD_RECON) {
                 if (!this.level().isClientSide) {
                     setPayloadType(payloadItem.getPayloadType());
+                    if (payloadItem instanceof DropPayloadItem) {
+                        setLoadedDropItem(DropPayloadItem.getLoadedItem(held));
+                    }
                     if (!player.getAbilities().instabuild) {
                         held.shrink(1);
                     }
                     this.level().playSound(null, getX(), getY(), getZ(),
                             ModSounds.PAYLOAD_ARM.get(), SoundSource.PLAYERS, 0.8f, 1.1f);
-                    player.displayClientMessage(Component.translatable("message.vision_tactical_eagleeye.payload_installed")
+                    player.displayClientMessage(Component.translatable("message.vision_tactical_eagleeye.payload_installed", held.getHoverName())
                             .withStyle(ChatFormatting.GREEN), true);
                 }
                 return InteractionResult.sidedSuccess(this.level().isClientSide);
             }
             return InteractionResult.PASS;
+        }
+
+        if (getPayloadType() == PAYLOAD_DROP && getLoadedDropItem().isEmpty() && DropPayloadItem.isSupportedThrowable(held)) {
+            if (!this.level().isClientSide) {
+                setLoadedDropItem(held.copyWithCount(1));
+                if (!player.getAbilities().instabuild) {
+                    held.shrink(1);
+                }
+                this.level().playSound(null, getX(), getY(), getZ(),
+                        ModSounds.PAYLOAD_ARM.get(), SoundSource.PLAYERS, 0.8f, 1.25f);
+                player.displayClientMessage(Component.translatable("message.vision_tactical_eagleeye.drop_loaded", getLoadedDropItem().getHoverName())
+                        .withStyle(ChatFormatting.AQUA), true);
+            }
+            return InteractionResult.sidedSuccess(this.level().isClientSide);
         }
 
         if (held.isEmpty() && hand == InteractionHand.MAIN_HAND) {
@@ -683,6 +816,10 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
         tag.putFloat("Battery", getBattery());
         tag.putBoolean("AutoHover", isAutoHover());
         tag.putInt("PayloadType", getPayloadType());
+        ItemStack loaded = getLoadedDropItem();
+        if (!loaded.isEmpty()) {
+            tag.put("LoadedDropItem", loaded.save(new CompoundTag()));
+        }
     }
 
     @Override
@@ -699,6 +836,9 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
         }
         if (tag.contains("PayloadType")) {
             setPayloadType(tag.getInt("PayloadType"));
+        }
+        if (tag.contains("LoadedDropItem")) {
+            setLoadedDropItem(ItemStack.of(tag.getCompound("LoadedDropItem")));
         }
     }
 

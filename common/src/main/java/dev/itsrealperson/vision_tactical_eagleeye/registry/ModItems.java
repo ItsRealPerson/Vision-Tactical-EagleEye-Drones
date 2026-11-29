@@ -4,11 +4,13 @@ import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import dev.itsrealperson.vision_tactical_eagleeye.VisionTacticalEagleEye;
 import dev.itsrealperson.vision_tactical_eagleeye.entity.TacticalDroneEntity;
+import dev.itsrealperson.vision_tactical_eagleeye.item.DropPayloadItem;
 import dev.itsrealperson.vision_tactical_eagleeye.item.DronePayloadItem;
 import dev.itsrealperson.vision_tactical_eagleeye.item.EagleEyeModuleItem;
 import dev.itsrealperson.vision_tactical_eagleeye.item.LatticeControllerItem;
 import dev.itsrealperson.vision_tactical_eagleeye.item.TacticalDroneItem;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 
@@ -30,6 +32,12 @@ public final class ModItems {
 
     public static final RegistrySupplier<Item> DRONE_PAYLOAD_HE = ITEMS.register("drone_payload_he",
             () -> new DronePayloadItem(TacticalDroneEntity.PAYLOAD_HE, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
+
+    public static final RegistrySupplier<Item> DROP_PAYLOAD = ITEMS.register("drop_payload",
+            () -> new DropPayloadItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+
+    public static final RegistrySupplier<Item> RF_JAMMER_BLOCK = ITEMS.register("rf_jammer_block",
+            () -> new BlockItem(ModBlocks.RF_JAMMER_BLOCK.get(), new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
 
     private ModItems() {
     }

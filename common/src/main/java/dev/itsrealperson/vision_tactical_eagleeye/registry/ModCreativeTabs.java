@@ -23,6 +23,8 @@ public final class ModCreativeTabs {
                     output.accept(new ItemStack(ModItems.EAGLEEYE_DATALINK_MODULE.get()));
                     output.accept(new ItemStack(ModItems.DRONE_PAYLOAD_EMP.get()));
                     output.accept(new ItemStack(ModItems.DRONE_PAYLOAD_HE.get()));
+                    output.accept(new ItemStack(ModItems.DROP_PAYLOAD.get()));
+                    output.accept(new ItemStack(ModItems.RF_JAMMER_BLOCK.get()));
                 });
             }));
 

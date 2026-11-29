@@ -9,6 +9,7 @@ import dev.itsrealperson.vision_goggles.recipe.StationBlueprints;
 import dev.itsrealperson.vision_tactical_eagleeye.item.EagleEyeModuleItem;
 import dev.itsrealperson.vision_tactical_eagleeye.network.LatticeTrackManager;
 import dev.itsrealperson.vision_tactical_eagleeye.network.ModNetworking;
+import dev.itsrealperson.vision_tactical_eagleeye.registry.ModBlocks;
 import dev.itsrealperson.vision_tactical_eagleeye.registry.ModCreativeTabs;
 import dev.itsrealperson.vision_tactical_eagleeye.registry.ModEntities;
 import dev.itsrealperson.vision_tactical_eagleeye.registry.ModItems;
@@ -56,6 +57,7 @@ public final class VisionTacticalEagleEye {
 
     public static void init() {
         ModSounds.register();
+        ModBlocks.register();
         ModEntities.register();
         ModItems.register();
         ModCreativeTabs.register();

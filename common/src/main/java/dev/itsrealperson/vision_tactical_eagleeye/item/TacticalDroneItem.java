@@ -85,11 +85,27 @@ public class TacticalDroneItem extends Item implements GeoItem {
         if (stack.isEmpty() || !stack.hasTag()) {
             return TacticalDroneEntity.PAYLOAD_RECON;
         }
-        return Mth.clamp(stack.getTag().getInt(TAG_PAYLOAD), TacticalDroneEntity.PAYLOAD_RECON, TacticalDroneEntity.PAYLOAD_HE);
+        return Mth.clamp(stack.getTag().getInt(TAG_PAYLOAD), TacticalDroneEntity.PAYLOAD_RECON, TacticalDroneEntity.PAYLOAD_DROP);
     }
 
     public static void setPayloadType(ItemStack stack, int payloadType) {
-        stack.getOrCreateTag().putInt(TAG_PAYLOAD, Mth.clamp(payloadType, TacticalDroneEntity.PAYLOAD_RECON, TacticalDroneEntity.PAYLOAD_HE));
+        stack.getOrCreateTag().putInt(TAG_PAYLOAD, Mth.clamp(payloadType, TacticalDroneEntity.PAYLOAD_RECON, TacticalDroneEntity.PAYLOAD_DROP));
+    }
+
+    public static ItemStack getLoadedDropItem(ItemStack stack) {
+        if (stack.isEmpty() || !stack.hasTag() || !stack.getTag().contains(DropPayloadItem.TAG_LOADED_ITEM)) {
+            return ItemStack.EMPTY;
+        }
+        return ItemStack.of(stack.getTag().getCompound(DropPayloadItem.TAG_LOADED_ITEM));
+    }
+
+    public static void setLoadedDropItem(ItemStack stack, ItemStack dropItem) {
+        if (stack.isEmpty()) return;
+        if (dropItem == null || dropItem.isEmpty()) {
+            if (stack.hasTag()) stack.getTag().remove(DropPayloadItem.TAG_LOADED_ITEM);
+            return;
+        }
+        stack.getOrCreateTag().put(DropPayloadItem.TAG_LOADED_ITEM, dropItem.copyWithCount(1).save(new CompoundTag()));
     }
 
     @Override
@@ -129,6 +145,7 @@ public class TacticalDroneItem extends Item implements GeoItem {
         drone.setOwnerUUID(player.getUUID());
         drone.setBattery(getBattery(stack));
         drone.setPayloadType(getPayloadType(stack));
+        drone.setLoadedDropItem(getLoadedDropItem(stack));
         drone.setAutoHover(true);
         level.addFreshEntity(drone);
 
@@ -197,6 +214,7 @@ public class TacticalDroneItem extends Item implements GeoItem {
         String payloadName = switch (getPayloadType(stack)) {
             case TacticalDroneEntity.PAYLOAD_EMP -> "EMP";
             case TacticalDroneEntity.PAYLOAD_HE -> "HE";
+            case TacticalDroneEntity.PAYLOAD_DROP -> "DROP BAY";
             default -> "RECON";
         };
         tooltip.add(Component.translatable("item.vision_tactical_eagleeye.tactical_drone.desc")
