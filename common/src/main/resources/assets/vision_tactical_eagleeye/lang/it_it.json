@@ -57,5 +57,11 @@
   "message.vision_tactical_eagleeye.jammer_off": "[RF JAMMER] Standby (OFF).",
   "message.vision_tactical_eagleeye.drop_bay_empty": "[LATTICE] Drop bay empty — right-click drone with a throwable.",
   "message.vision_tactical_eagleeye.drop_loaded": "[LATTICE] Drop bay loaded: %s",
-  "message.vision_tactical_eagleeye.drop_released": "[LATTICE] Payload dropped: %s"
+  "message.vision_tactical_eagleeye.drop_released": "[LATTICE] Payload dropped: %s",
+  "block.vision_tactical_eagleeye.drone_dock_pad": "Drone Dock & Fast-Charge Pad",
+  "item.vision_tactical_eagleeye.drone_dock_pad": "Drone Dock & Fast-Charge Pad",
+  "item.vision_tactical_eagleeye.tactical_ugv": "Tactical Recon Micro-UGV",
+  "item.vision_tactical_eagleeye.tactical_ugv.desc": "Silent wheeled ground rover (fits 1-block gaps).",
+  "item.vision_tactical_eagleeye.tactical_ugv.desc2": "3x battery life & full Lattice FPV/AR support.",
+  "entity.vision_tactical_eagleeye.tactical_ugv": "Tactical Micro-UGV"
 }

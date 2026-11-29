@@ -3,6 +3,8 @@ package dev.itsrealperson.vision_tactical_eagleeye.registry;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import dev.itsrealperson.vision_tactical_eagleeye.VisionTacticalEagleEye;
+import dev.itsrealperson.vision_tactical_eagleeye.block.DroneDockPadBlock;
+import dev.itsrealperson.vision_tactical_eagleeye.block.DroneDockPadBlockEntity;
 import dev.itsrealperson.vision_tactical_eagleeye.block.RfJammerBlock;
 import dev.itsrealperson.vision_tactical_eagleeye.block.RfJammerBlockEntity;
 import net.minecraft.core.registries.Registries;
@@ -29,6 +31,18 @@ public final class ModBlocks {
     public static final RegistrySupplier<BlockEntityType<RfJammerBlockEntity>> RF_JAMMER_BE =
             BLOCK_ENTITIES.register("rf_jammer_block",
                     () -> BlockEntityType.Builder.of(RfJammerBlockEntity::new, RF_JAMMER_BLOCK.get()).build(null));
+
+    public static final RegistrySupplier<Block> DRONE_DOCK_PAD = BLOCKS.register("drone_dock_pad",
+            () -> new DroneDockPadBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .strength(2.5f, 6.0f)
+                    .sound(SoundType.METAL)
+                    .noOcclusion()
+                    .lightLevel(state -> state.getValue(DroneDockPadBlock.CHARGING) ? 7 : 2)));
+
+    public static final RegistrySupplier<BlockEntityType<DroneDockPadBlockEntity>> DRONE_DOCK_PAD_BE =
+            BLOCK_ENTITIES.register("drone_dock_pad",
+                    () -> BlockEntityType.Builder.of(DroneDockPadBlockEntity::new, DRONE_DOCK_PAD.get()).build(null));
 
     private ModBlocks() {
     }

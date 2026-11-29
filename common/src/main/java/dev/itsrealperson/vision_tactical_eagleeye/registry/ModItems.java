@@ -9,6 +9,7 @@ import dev.itsrealperson.vision_tactical_eagleeye.item.DronePayloadItem;
 import dev.itsrealperson.vision_tactical_eagleeye.item.EagleEyeModuleItem;
 import dev.itsrealperson.vision_tactical_eagleeye.item.LatticeControllerItem;
 import dev.itsrealperson.vision_tactical_eagleeye.item.TacticalDroneItem;
+import dev.itsrealperson.vision_tactical_eagleeye.item.TacticalUgvItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -38,6 +39,12 @@ public final class ModItems {
 
     public static final RegistrySupplier<Item> RF_JAMMER_BLOCK = ITEMS.register("rf_jammer_block",
             () -> new BlockItem(ModBlocks.RF_JAMMER_BLOCK.get(), new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+
+    public static final RegistrySupplier<Item> DRONE_DOCK_PAD = ITEMS.register("drone_dock_pad",
+            () -> new BlockItem(ModBlocks.DRONE_DOCK_PAD.get(), new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+
+    public static final RegistrySupplier<Item> TACTICAL_UGV = ITEMS.register("tactical_ugv",
+            () -> new TacticalUgvItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 
     private ModItems() {
     }

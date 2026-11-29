@@ -119,7 +119,8 @@ public class TacticalDroneItem extends Item implements GeoItem {
         BlockPos pos = context.getClickedPos();
         Direction face = context.getClickedFace();
         Vec3 spawnPos = Vec3.atBottomCenterOf(pos.relative(face)).add(0.0, 0.25, 0.0);
-        deployDrone(level, player, context.getItemInHand(), spawnPos);
+        BlockPos dockPos = level.getBlockState(pos).getBlock() instanceof dev.itsrealperson.vision_tactical_eagleeye.block.DroneDockPadBlock ? pos : null;
+        deployDrone(level, player, context.getItemInHand(), spawnPos, dockPos);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
@@ -127,11 +128,11 @@ public class TacticalDroneItem extends Item implements GeoItem {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         Vec3 spawnPos = player.getEyePosition().add(player.getLookAngle().scale(1.8));
-        deployDrone(level, player, stack, spawnPos);
+        deployDrone(level, player, stack, spawnPos, null);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
-    private void deployDrone(Level level, Player player, ItemStack stack, Vec3 spawnPos) {
+    private void deployDrone(Level level, Player player, ItemStack stack, Vec3 spawnPos, @Nullable BlockPos dockPos) {
         if (level.isClientSide) {
             return;
         }
@@ -147,6 +148,9 @@ public class TacticalDroneItem extends Item implements GeoItem {
         drone.setPayloadType(getPayloadType(stack));
         drone.setLoadedDropItem(getLoadedDropItem(stack));
         drone.setAutoHover(true);
+        if (dockPos != null) {
+            drone.setHomeDockPos(dockPos);
+        }
         level.addFreshEntity(drone);
 
         level.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z,

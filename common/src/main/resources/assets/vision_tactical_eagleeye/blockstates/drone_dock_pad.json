@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "charging=false": {
+      "model": "vision_tactical_eagleeye:block/drone_dock_pad_idle"
+    },
+    "charging=true": {
+      "model": "vision_tactical_eagleeye:block/drone_dock_pad_charging"
+    }
+  }
+}

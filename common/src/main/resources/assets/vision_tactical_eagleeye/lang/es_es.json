@@ -57,5 +57,11 @@
   "message.vision_tactical_eagleeye.jammer_off": "[INHIBIDOR RF] En espera (APAGADO).",
   "message.vision_tactical_eagleeye.drop_bay_empty": "[LATTICE] Bahía vacía — clic derecho al dron con un lanzable.",
   "message.vision_tactical_eagleeye.drop_loaded": "[LATTICE] Bahía cargada: %s",
-  "message.vision_tactical_eagleeye.drop_released": "[LATTICE] Carga soltada: %s"
+  "message.vision_tactical_eagleeye.drop_released": "[LATTICE] Carga soltada: %s",
+  "block.vision_tactical_eagleeye.drone_dock_pad": "Plataforma de Carga y Retorno RTH",
+  "item.vision_tactical_eagleeye.drone_dock_pad": "Plataforma de Carga y Retorno RTH",
+  "item.vision_tactical_eagleeye.tactical_ugv": "Micro-Rover Táctico UGV",
+  "item.vision_tactical_eagleeye.tactical_ugv.desc": "Rover terrestre silencioso (cabe en huecos de 1 bloque).",
+  "item.vision_tactical_eagleeye.tactical_ugv.desc2": "3x batería y soporte completo FPV/AR Lattice OS.",
+  "entity.vision_tactical_eagleeye.tactical_ugv": "Micro-Rover Táctico UGV"
 }

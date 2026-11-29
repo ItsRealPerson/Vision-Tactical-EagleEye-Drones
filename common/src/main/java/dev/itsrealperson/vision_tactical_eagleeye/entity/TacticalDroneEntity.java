@@ -99,11 +99,37 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
     public float targetYaw;
     public float targetPitch;
     private int fpvInputTimeout;
+    @Nullable
+    private net.minecraft.core.BlockPos homeDockPos;
 
     // Client-side smoothed inertial animation state
     public float clientTiltPitch;
     public float clientTiltRoll;
     public float rotorAngle;
+
+    @Nullable
+    public net.minecraft.core.BlockPos getHomeDockPos() {
+        return this.homeDockPos;
+    }
+
+    public void setHomeDockPos(@Nullable net.minecraft.core.BlockPos pos) {
+        this.homeDockPos = pos != null ? pos.immutable() : null;
+    }
+
+    protected boolean isGroundVehicle() {
+        return false;
+    }
+
+    protected net.minecraft.world.item.Item getPackedItem() {
+        return ModItems.TACTICAL_DRONE.get();
+    }
+
+    protected float getBatteryDrainPerTick(boolean moving) {
+        return moving ? 0.12f : 0.05f;
+    }
+
+    protected void applyGroundDrivePhysics(boolean activelyPiloted) {
+    }
 
     public TacticalDroneEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -234,7 +260,9 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        this.setNoGravity(true);
+        if (!isGroundVehicle()) {
+            this.setNoGravity(true);
+        }
         this.fallDistance = 0.0f;
 
         if (this.level().isClientSide) {
@@ -254,49 +282,71 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
         float battery = getBattery();
         if (battery > 0.0f) {
             boolean activelyPiloted = isFpvLinked() && this.fpvInputTimeout > 0;
-            if (activelyPiloted) {
-                this.setYRot(this.targetYaw);
-                this.setXRot(this.targetPitch);
-                this.yRotO = this.targetYaw;
-                this.xRotO = this.targetPitch;
-                this.setYHeadRot(this.targetYaw);
-                this.yBodyRot = this.targetYaw;
-            }
-
-            Vec3 vel = this.getDeltaMovement();
-            if (activelyPiloted) {
-                double yawRad = Math.toRadians(this.getYRot());
-                double fwdX = -Math.sin(yawRad);
-                double fwdZ = Math.cos(yawRad);
-                double leftX = Math.cos(yawRad);
-                double leftZ = Math.sin(yawRad);
-
-                double accelH = 0.095;
-                double accelV = 0.085;
-                double vx = vel.x * 0.84 + (fwdX * inputForward + leftX * inputStrafe) * accelH;
-                double vz = vel.z * 0.84 + (fwdZ * inputForward + leftZ * inputStrafe) * accelH;
-                double vy = vel.y * 0.80 + inputVertical * accelV;
-
-                double hSpeed = Math.hypot(vx, vz);
-                if (hSpeed > MAX_FLIGHT_SPEED) {
-                    double scale = MAX_FLIGHT_SPEED / hSpeed;
-                    vx *= scale;
-                    vz *= scale;
-                }
-                vy = Mth.clamp(vy, -MAX_FLIGHT_SPEED * 0.85, MAX_FLIGHT_SPEED * 0.85);
-                this.setDeltaMovement(vx, vy, vz);
-            } else if (isAutoHover()) {
-                double hoverOsc = Math.sin(this.tickCount * 0.12) * 0.008;
-                this.setDeltaMovement(vel.x * 0.84, vel.y * 0.80 + hoverOsc, vel.z * 0.84);
+            if (isGroundVehicle()) {
+                applyGroundDrivePhysics(activelyPiloted);
             } else {
-                this.setDeltaMovement(vel.x * 0.84, Math.max(-0.18, vel.y * 0.80 - 0.04), vel.z * 0.84);
+                if (activelyPiloted) {
+                    this.setYRot(this.targetYaw);
+                    this.setXRot(this.targetPitch);
+                    this.yRotO = this.targetYaw;
+                    this.xRotO = this.targetPitch;
+                    this.setYHeadRot(this.targetYaw);
+                    this.yBodyRot = this.targetYaw;
+                }
+
+                Vec3 vel = this.getDeltaMovement();
+                boolean rthActive = !activelyPiloted && this.homeDockPos != null
+                        && (getBatteryPct() < 0.10f || getSignalQuality() <= 0.05f);
+                if (activelyPiloted) {
+                    double yawRad = Math.toRadians(this.getYRot());
+                    double fwdX = -Math.sin(yawRad);
+                    double fwdZ = Math.cos(yawRad);
+                    double leftX = Math.cos(yawRad);
+                    double leftZ = Math.sin(yawRad);
+
+                    double accelH = 0.095;
+                    double accelV = 0.085;
+                    double vx = vel.x * 0.84 + (fwdX * inputForward + leftX * inputStrafe) * accelH;
+                    double vz = vel.z * 0.84 + (fwdZ * inputForward + leftZ * inputStrafe) * accelH;
+                    double vy = vel.y * 0.80 + inputVertical * accelV;
+
+                    double hSpeed = Math.hypot(vx, vz);
+                    if (hSpeed > MAX_FLIGHT_SPEED) {
+                        double scale = MAX_FLIGHT_SPEED / hSpeed;
+                        vx *= scale;
+                        vz *= scale;
+                    }
+                    vy = Mth.clamp(vy, -MAX_FLIGHT_SPEED * 0.85, MAX_FLIGHT_SPEED * 0.85);
+                    this.setDeltaMovement(vx, vy, vz);
+                } else if (rthActive) {
+                    // Return-to-Home (RTH) autopilot toward registered Drone Dock Pad
+                    Vec3 dockCenter = Vec3.atCenterOf(this.homeDockPos).add(0.0, 0.45, 0.0);
+                    Vec3 toDock = dockCenter.subtract(this.position());
+                    double dist = toDock.length();
+                    if (dist > 0.35) {
+                        Vec3 dir = toDock.scale(1.0 / dist);
+                        double speed = Math.min(0.28, dist * 0.25);
+                        double vy = dist > 2.5 && this.getY() < dockCenter.y + 1.5 ? 0.14 : dir.y * speed;
+                        this.setDeltaMovement(dir.x * speed, Mth.clamp(vy, -0.22, 0.22), dir.z * speed);
+                        float rthYaw = (float) (Mth.atan2(-dir.x, dir.z) * Mth.RAD_TO_DEG);
+                        this.setYRot(rthYaw);
+                        this.setYHeadRot(rthYaw);
+                        this.yBodyRot = rthYaw;
+                    } else {
+                        this.setDeltaMovement(vel.x * 0.6, -0.02, vel.z * 0.6);
+                    }
+                } else if (isAutoHover()) {
+                    double hoverOsc = Math.sin(this.tickCount * 0.12) * 0.008;
+                    this.setDeltaMovement(vel.x * 0.84, vel.y * 0.80 + hoverOsc, vel.z * 0.84);
+                } else {
+                    this.setDeltaMovement(vel.x * 0.84, Math.max(-0.18, vel.y * 0.80 - 0.04), vel.z * 0.84);
+                }
             }
 
             boolean moving = activelyPiloted || this.getDeltaMovement().horizontalDistanceSqr() > 0.0025;
-            float drain = moving ? 0.12f : 0.05f;
-            setBattery(battery - drain);
+            setBattery(battery - getBatteryDrainPerTick(moving));
 
-            if (this.tickCount % 40 == 0) {
+            if (!isGroundVehicle() && this.tickCount % 40 == 0) {
                 this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                         ModSounds.DRONE_HUM.get(), SoundSource.NEUTRAL, 0.22f, moving ? 1.15f : 0.95f);
             }
@@ -687,7 +737,7 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
                     ModNetworking.sendFpvLinkPacket(sp, this.getId(), false, 0.0f);
                 }
                 LatticeControllerItem.clearLinkedDroneInInventory(player, this.getUUID());
-                ItemStack packed = new ItemStack(ModItems.TACTICAL_DRONE.get());
+                ItemStack packed = new ItemStack(getPackedItem());
                 TacticalDroneItem.setBattery(packed, getBattery());
                 TacticalDroneItem.setPayloadType(packed, getPayloadType());
                 TacticalDroneItem.setLoadedDropItem(packed, getLoadedDropItem());
@@ -820,6 +870,11 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
         if (!loaded.isEmpty()) {
             tag.put("LoadedDropItem", loaded.save(new CompoundTag()));
         }
+        if (this.homeDockPos != null) {
+            tag.putInt("HomeDockX", this.homeDockPos.getX());
+            tag.putInt("HomeDockY", this.homeDockPos.getY());
+            tag.putInt("HomeDockZ", this.homeDockPos.getZ());
+        }
     }
 
     @Override
@@ -839,6 +894,10 @@ public class TacticalDroneEntity extends PathfinderMob implements GeoEntity {
         }
         if (tag.contains("LoadedDropItem")) {
             setLoadedDropItem(ItemStack.of(tag.getCompound("LoadedDropItem")));
+        }
+        if (tag.contains("HomeDockX") && tag.contains("HomeDockY") && tag.contains("HomeDockZ")) {
+            this.homeDockPos = new net.minecraft.core.BlockPos(
+                    tag.getInt("HomeDockX"), tag.getInt("HomeDockY"), tag.getInt("HomeDockZ"));
         }
     }
 

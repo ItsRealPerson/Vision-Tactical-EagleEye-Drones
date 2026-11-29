@@ -35,6 +35,9 @@
 - **Inhibidor RF (`rf_jammer_block`) y Carga Soltadora (`drop_payload`) (#217):**
   - Añadido bloque táctico `rf_jammer_block` (`RfJammerBlock`, `RfJammerBlockEntity`, encendido por defecto, alternable con Clic Derecho o redstone): genera interferencia RF progresiva en `uav_eo.fsh` dentro de `48m` y corta a la fuerza el enlace FPV dentro de `< 16m` (`SIGNAL LOST — RF JAMMING`) bloqueando reconexión.
   - Añadido módulo reutilizable `drop_payload` (`DropPayloadItem`, `PAYLOAD_DROP`): almacena 1 lanzable (`ir_flashbang`, `ir_smoke_grenade`, pociones arrojadizas/persistentes, bola de nieve, huevo, perla de ender) y lo suelta en vertical al pulsar `G` en FPV sin destruir el dron.
+- **Plataforma de Carga Rápida RTH (`drone_dock_pad`) y Micro-Rover UGV (`tactical_ugv`) (#226):**
+  - Añadido bloque `drone_dock_pad` (`DroneDockPadBlock`, `DroneDockPadBlockEntity`): recarga rápidamente drones/UGVs dentro de `1.5` bloques encima y registra el punto **Return-to-Home (RTH)** para retorno automático ante batería `< 10%` o pérdida de señal RF.
+  - Añadido `tactical_ugv` (`TacticalUgvEntity extends TacticalDroneEntity`, `TacticalUgvItem`, `TacticalUgvModel`/`Renderer`): micro-rover terrestre silencioso sobre ruedas (`0.65 × 0.55`, cabe por túneles de 1 bloque, sube escalones de 1 bloque, `3×` batería) 100% compatible con `LatticeControllerItem`, `uav_eo.fsh` y el escáner AR.
 
 ## [1.0.0] - 2026-11-26
 ### Added

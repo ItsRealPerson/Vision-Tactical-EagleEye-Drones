@@ -25,6 +25,8 @@ public final class ModCreativeTabs {
                     output.accept(new ItemStack(ModItems.DRONE_PAYLOAD_HE.get()));
                     output.accept(new ItemStack(ModItems.DROP_PAYLOAD.get()));
                     output.accept(new ItemStack(ModItems.RF_JAMMER_BLOCK.get()));
+                    output.accept(new ItemStack(ModItems.DRONE_DOCK_PAD.get()));
+                    output.accept(new ItemStack(ModItems.TACTICAL_UGV.get()));
                 });
             }));
 

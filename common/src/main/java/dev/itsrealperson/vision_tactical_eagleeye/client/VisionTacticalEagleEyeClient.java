@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.architectury.registry.client.keymappings.KeyMappingRegistry;
 import dev.architectury.registry.client.level.entity.EntityRendererRegistry;
 import dev.itsrealperson.vision_tactical_eagleeye.client.renderer.TacticalDroneRenderer;
+import dev.itsrealperson.vision_tactical_eagleeye.client.renderer.TacticalUgvRenderer;
 import dev.itsrealperson.vision_tactical_eagleeye.network.ClientPacketHandlerBridge;
 import dev.itsrealperson.vision_tactical_eagleeye.registry.ModEntities;
 import net.fabricmc.api.EnvType;
@@ -56,6 +57,7 @@ public final class VisionTacticalEagleEyeClient {
         KeyMappingRegistry.register(KEY_DRONE_PAYLOAD);
 
         EntityRendererRegistry.register(ModEntities.TACTICAL_DRONE, TacticalDroneRenderer::new);
+        EntityRendererRegistry.register(ModEntities.TACTICAL_UGV, TacticalUgvRenderer::new);
 
         ClientPacketHandlerBridge.registerHandlers(
                 DroneFpvClientController::onDroneLinkPacket,
