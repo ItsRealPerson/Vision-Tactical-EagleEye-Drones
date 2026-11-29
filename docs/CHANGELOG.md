@@ -38,6 +38,7 @@
 - **Plataforma de Carga Rápida RTH (`drone_dock_pad`) y Micro-Rover UGV (`tactical_ugv`) (#226):**
   - Añadido bloque `drone_dock_pad` (`DroneDockPadBlock`, `DroneDockPadBlockEntity`): recarga rápidamente drones/UGVs dentro de `1.5` bloques encima y registra el punto **Return-to-Home (RTH)** para retorno automático ante batería `< 10%` o pérdida de señal RF.
   - Añadido `tactical_ugv` (`TacticalUgvEntity extends TacticalDroneEntity`, `TacticalUgvItem`, `TacticalUgvModel`/`Renderer`): micro-rover terrestre silencioso sobre ruedas (`0.65 × 0.55`, cabe por túneles de 1 bloque, sube escalones de 1 bloque, `3×` batería) 100% compatible con `LatticeControllerItem`, `uav_eo.fsh` y el escáner AR.
+- **Modelo 3D para Carga Soltadora (`drop_payload` #230):** Reemplazado el sprite plano 2D por un modelo JSON 3D multi-elemento (riel superior con topes, carcasa servo con LED cian, actuadores laterales, pestillo de liberación en cobre/oro y pinzas inferiores articuladas) con textura atlas `drop_payload_3d.png` en paleta `Tactical Charcoal` y transforms calibrados para GUI/mano/suelo.
 
 ## [1.0.0] - 2026-11-26
 ### Added
